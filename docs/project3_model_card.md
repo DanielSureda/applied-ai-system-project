@@ -100,7 +100,6 @@ I ran `python -m src.main` with six profiles and read the top 5 for each, checki
 **Biggest learning moment:** seeing the "high energy + sad folk" profile get a slow, quiet song at #1. The code was doing exactly what I wrote, and it was still the wrong answer for that user. The weights are design decisions with consequences, not just numbers.
 
 **How AI helped and when I double-checked:**
-<!-- EDITA: describe what Copilot actually suggested in your chats (features, weights, adversarial profiles) and one thing you checked or changed. -->
 I used my AI coding assistant to compare collaborative and content-based filtering, to suggest which CSV features to use, to propose point weights and adversarial profiles, and to draft `load_songs`. I double-checked its work by running `python -m src.main` and reading the reasons for each result, and by writing tests. For example, I verified that numeric columns were really converted to numbers (`test_load_songs_converts_numbers`) and that the energy rule rewards closeness instead of just higher energy (`test_closer_energy_scores_higher`). I also had to fix the starter import in `main.py` so `python -m src.main` would run.
 
 **What surprised me:** that a simple sort over a few weighted rules already "feels" like a recommendation. Since the system shows its reasons, it is easy to trust, even when the reasons are only labels.
