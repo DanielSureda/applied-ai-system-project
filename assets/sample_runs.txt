@@ -1,0 +1,65 @@
+$ python -m src.main "chill music to study for my exams"
+========================================================================
+Recommendations for: "chill music to study for my exams"
+Interpreted as: mood=chill, genre=lofi, energy=0.38, likes_acoustic=True
+  - mood from request
+  - genre from knowledge note: Studying and focus
+  - energy from knowledge note: Studying and focus
+  - likes_acoustic from knowledge note: Studying and focus
+
+1. Library Rain by Paper Lanterns [lofi, chill] score 4.88
+   Because: genre match: lofi (+2.00); mood match: chill (+1.00); energy 0.35 vs target 0.38 (+1.46); acoustic preference (+0.43)
+2. Midnight Coding by LoRoom [lofi, chill] score 4.79
+   Because: genre match: lofi (+2.00); mood match: chill (+1.00); energy 0.42 vs target 0.38 (+1.44); acoustic preference (+0.35)
+3. Focus Flow by LoRoom [lofi, focused] score 3.86
+   Because: genre match: lofi (+2.00); energy 0.40 vs target 0.38 (+1.47); acoustic preference (+0.39)
+
+Context (Studying and focus): Steady, low-energy instrumental music with few lyrics helps people stay focused. Lofi and ambient tracks around 70-90 BPM are common study choices because they are predictable and do not pull attention away from the task.
+
+Confidence: 0.99 (high)
+
+$ python -m src.main "something upbeat for the gym"
+========================================================================
+Recommendations for: "something upbeat for the gym"
+Interpreted as: energy=0.85, genre=pop, mood=intense, likes_acoustic=False
+  - energy from request (high-energy words)
+  - genre from knowledge note: Workout and running
+  - mood from knowledge note: Workout and running
+  - likes_acoustic from knowledge note: Workout and running
+
+1. Gym Hero by Max Pulse [pop, intense] score 4.85
+   Because: genre match: pop (+2.00); mood match: intense (+1.00); energy 0.93 vs target 0.85 (+1.38); non-acoustic preference (+0.47)
+2. Sunrise City by Neon Echo [pop, happy] score 3.87
+   Because: genre match: pop (+2.00); energy 0.82 vs target 0.85 (+1.46); non-acoustic preference (+0.41)
+3. Storm Runner by Voltline [rock, intense] score 2.86
+   Because: mood match: intense (+1.00); energy 0.91 vs target 0.85 (+1.41); non-acoustic preference (+0.45)
+
+Context (Workout and running): Workouts usually call for high-energy, fast tracks (120+ BPM) with strong beats. Intense pop, EDM, hip hop and metal are popular because the tempo helps keep a rhythm during cardio or lifting.
+
+Confidence: 0.98 (high)
+
+$ python -m src.main "k-pop for a party with friends"
+========================================================================
+Recommendations for: "k-pop for a party with friends"
+Interpreted as: genre=k-pop, mood=euphoric, energy=0.9, likes_acoustic=False
+  - genre from request (not in catalog)
+  - mood from knowledge note: Party and dancing
+  - energy from knowledge note: Party and dancing
+  - likes_acoustic from knowledge note: Party and dancing
+
+1. Neon Euphoria by Pulse District [edm, euphoric] score 2.90
+   Because: mood match: euphoric (+1.00); energy 0.95 vs target 0.90 (+1.43); non-acoustic preference (+0.48)
+2. Storm Runner by Voltline [rock, intense] score 1.93
+   Because: energy 0.91 vs target 0.90 (+1.48); non-acoustic preference (+0.45)
+3. Gym Hero by Max Pulse [pop, intense] score 1.93
+   Because: energy 0.93 vs target 0.90 (+1.46); non-acoustic preference (+0.47)
+
+Context (Party and dancing): Party music is danceable and upbeat. EDM, hip hop and pop with high danceability and energy keep a group moving; euphoric and energetic moods work better than intense or aggressive ones.
+
+Confidence: 0.61 (medium)
+[WARNING] The catalog has no "k-pop" songs, so results rely on mood and energy only.
+
+$ python -m src.main "what's the weather tomorrow?"
+========================================================================
+Request: "what's the weather tomorrow?"
+[GUARDRAIL] I could not find a genre, mood, energy level or activity in your request. Try something like 'chill music to study' or 'upbeat pop for the gym'.

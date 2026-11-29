@@ -1,0 +1,37 @@
+=== VibeFinder 2.0 (with RAG) ===
+Request                                    Result Conf  Top song / outcome
+----------------------------------------------------------------------------------------------------
+chill music to study for my exams          PASS   0.99  Library Rain (lofi)
+something upbeat for the gym               PASS   0.98  Gym Hero (pop)
+help me fall asleep tonight                PASS   0.86  Spacewalk Thoughts (ambient)
+I'm sad, it's raining and I miss home      PASS   0.99  Last Train Home (folk)
+songs for a road trip this summer          PASS   0.95  Dusty Back Roads (country)
+romantic dinner date playlist              PASS   0.98  Velvet Promises (r&b)
+I'm so angry I want to scream              PASS   1.00  Iron Collapse (metal)
+happy pop songs                            PASS   0.67  Sunrise City (pop)
+some hip-hop please                        PASS   0.40  Block Party Anthem (hip hop)
+k-pop for a party with friends             PASS   0.61  Neon Euphoria (edm)
+what's the weather tomorrow?               PASS   -     refused
+(empty)                                    PASS   -     refused
+music music music music music music musi   PASS   -     refused
+
+13/13 passed | average confidence on answered requests: 0.84
+
+=== Baseline: same system WITHOUT retrieval ===
+Request                                    Result Conf  Top song / outcome
+----------------------------------------------------------------------------------------------------
+chill music to study for my exams          PASS   0.27  Midnight Coding (lofi)
+something upbeat for the gym               PASS   0.33  Block Party Anthem (hip hop)
+help me fall asleep tonight                FAIL   -     refused (should answer)
+I'm sad, it's raining and I miss home      PASS   0.27  Last Train Home (folk)
+songs for a road trip this summer          FAIL   -     refused (should answer)
+romantic dinner date playlist              PASS   0.27  Velvet Promises (r&b)
+I'm so angry I want to scream              FAIL   -     refused (should answer)
+happy pop songs                            PASS   0.67  Sunrise City (pop)
+some hip-hop please                        PASS   0.40  Block Party Anthem (hip hop)
+k-pop for a party with friends             PASS   0.00  Sunrise City (pop)
+what's the weather tomorrow?               PASS   -     refused
+(empty)                                    PASS   -     refused
+music music music music music music musi   PASS   -     refused
+
+10/13 passed | average confidence on answered requests: 0.32

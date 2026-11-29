@@ -1,0 +1,12 @@
+2026-11-23 20:33:39,302 INFO CONFIDENCE 0.98 (high)
+2026-11-23 20:33:39,354 INFO Loaded 18 songs and 8 knowledge notes
+2026-11-23 20:33:39,354 INFO REQUEST 'k-pop for a party with friends'
+2026-11-23 20:33:39,354 INFO RETRIEVED notes: [('party.md', 2)]
+2026-11-23 20:33:39,357 INFO PROFILE {'genre': 'k-pop', 'mood': 'euphoric', 'energy': 0.9, 'likes_acoustic': False} (sources: {'genre': 'request (not in catalog)', 'mood': 'knowledge note: Party and dancing', 'energy': 'knowledge note: Party and dancing', 'likes_acoustic': 'knowledge note: Party and dancing'})
+2026-11-23 20:33:39,357 INFO RECOMMENDED [('Neon Euphoria', 2.9), ('Storm Runner', 1.93), ('Gym Hero', 1.93)]
+2026-11-23 20:33:39,357 INFO CONFIDENCE 0.61 (medium)
+2026-11-23 20:33:39,415 INFO Loaded 18 songs and 8 knowledge notes
+2026-11-23 20:33:39,415 INFO REQUEST "what's the weather tomorrow?"
+2026-11-23 20:33:39,415 INFO RETRIEVED notes: none
+2026-11-23 20:33:39,419 INFO PROFILE {} (sources: {})
+2026-11-23 20:33:39,419 WARNING REFUSED (no music signal)

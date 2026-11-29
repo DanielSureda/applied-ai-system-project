@@ -59,3 +59,37 @@ def test_explain_recommendation_returns_non_empty_string():
     explanation = rec.explain_recommendation(user, song)
     assert isinstance(explanation, str)
     assert explanation.strip() != ""
+
+
+# --- Tests added for the functional recommender ---
+from src.recommender import load_songs, score_song, recommend_songs
+
+
+def test_load_songs_converts_numbers():
+    songs = load_songs("data/songs.csv")
+    assert len(songs) == 18
+    assert isinstance(songs[0]["energy"], float)
+    assert isinstance(songs[0]["id"], int)
+
+
+def test_score_song_returns_score_and_reasons():
+    song = {"genre": "pop", "mood": "happy", "energy": 0.8, "acousticness": 0.2}
+    score, reasons = score_song({"genre": "pop", "mood": "happy", "energy": 0.8}, song)
+    assert score == 4.5  # 2.0 genre + 1.0 mood + 1.5 perfect energy
+    assert any("genre match" in r for r in reasons)
+
+
+def test_closer_energy_scores_higher():
+    prefs = {"genre": "x", "mood": "y", "energy": 0.4}
+    close = {"genre": "a", "mood": "b", "energy": 0.45, "acousticness": 0.5}
+    far = {"genre": "a", "mood": "b", "energy": 0.95, "acousticness": 0.5}
+    assert score_song(prefs, close)[0] > score_song(prefs, far)[0]
+
+
+def test_recommend_songs_sorted_and_limited_to_k():
+    songs = load_songs("data/songs.csv")
+    results = recommend_songs({"genre": "lofi", "mood": "chill", "energy": 0.35}, songs, k=3)
+    scores = [score for _, score, _ in results]
+    assert len(results) == 3
+    assert scores == sorted(scores, reverse=True)
+    assert results[0][0]["genre"] == "lofi"
