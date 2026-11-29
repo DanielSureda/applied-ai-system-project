@@ -1,268 +1,61 @@
-# 🎧 Model Card: Music Recommender Simulation
+# Model Card: VibeFinder 2.0
 
-## 1. Model Name
+## 1. Model Name and Base Project
 
-**VibeMatch 1.0**
+**VibeFinder 2.0**, a grounded music assistant. It extends my Module 3 project **"Music Recommender Simulation" (VibeFinder 1.0)**, a rule-based recommender that scored an 18-song catalog against a hand-written taste profile.
 
----
+## 2. Intended Use and Non-Intended Use
 
-## 2. Intended Use
+**Intended use:** suggest a few songs from a small catalog for a situation or mood described in plain English, and explain why. It is a learning project to show retrieval, guardrails and evaluation in a small, transparent system.
 
-VibeMatch suggests 5 songs from a small catalog that match one listener's stated taste: a favorite genre, a favorite mood, a target energy level, and optionally a liking for acoustic sound.
+**Not intended for:** real users or a real music service, judging someone's emotional state, mental-health support (it treats "sad" as a music preference, not a signal to act on), or catalogs and languages beyond the small English set it was built and tested on.
 
-- It assumes the user can describe their taste with one genre and one mood.
-- It assumes taste stays the same over time (no history, no context).
-- **Intended use:** classroom exploration of how recommenders turn data into ranked suggestions.
-- **Not intended for:** real users, real music platforms, or any decision that matters. It shouldn't be used to judge which artists or genres are "better," and it shouldn't be used on a large catalog without fixing the biases below.
+## 3. How It Works
 
----
-
-## 3. How the Model Works
-
-Every song gets points:
-
-- It gets **2 points** if its genre is the user's favorite genre.
-- It gets **1 point** if its mood is the user's favorite mood.
-- It gets **up to 1 point** for energy. A song with exactly the energy the user wants gets the full point, and the further away it is, the fewer points it gets.
-- If the user likes acoustic music, it gets **up to 0.5 points** depending on how acoustic it is.
-
-The points are added up, songs are sorted from highest to lowest, and the top 5 are shown. Each recommendation lists the reasons it got its points, such as "genre match (+2.00)".
-
-Changes from the starter: I filled in the CSV loader, the scoring rule, and the ranking rule. I added the acoustic bonus, made the weights adjustable for experiments, and connected the `Recommender` class to the same scoring function.
-
----
+1. Input checks reject empty or overly long requests.
+2. A keyword retriever finds knowledge notes that match the request (e.g. "study" → *Studying and focus*).
+3. Explicit words in the request (genre, mood, "upbeat", "acoustic") are used first; the top note fills in the rest of the taste profile.
+4. If there is no music signal at all, the system refuses.
+5. The Project 3 scoring rule ranks the catalog (+2 genre, +1 mood, up to +1.5 energy closeness, up to +0.5 acoustic).
+6. A confidence score (0-1) combines profile completeness and how close the top song is to a perfect match.
+7. The answer is a template built from the songs, scoring reasons and the retrieved note. Optionally, Gemini writes it from that same data, and the output is rejected if it names any song that was not recommended.
 
 ## 4. Data
 
-- **18 songs** (10 starter songs plus 8 I added with AI help).
-- **Genres:** pop, lofi, rock, ambient, jazz, synthwave, indie pop, hip hop, classical, metal, country, reggae, edm, r&b, folk.
-- **Moods:** happy, chill, intense, relaxed, moody, focused, confident, peaceful, angry, nostalgic, euphoric, romantic, sad.
-- The added songs cover genres and moods that weren't in the starter file.
-- **Gaps:** lofi has 3 songs and pop has 2, but most genres have only 1. There are no lyrics, languages, release years, popularity, or artist info beyond the name. All songs are made up.
+- `data/songs.csv`: 18 fictional songs, one or two per genre (lofi has 3, pop 2), each with genre, mood, energy, tempo, valence, danceability and acousticness.
+- `data/knowledge/`: 8 notes I wrote about listening situations (studying, workout, sleep, party, sad/rainy day, road trip, date night, anger), each with keywords, suggested genre/mood/energy/acoustic and a short explanation.
 
----
+## 5. Limitations and Biases
 
-## 5. Strengths
+- **Keyword retrieval only knows the words in the notes.** "help me fall asleep" was refused until I added "asleep". Any phrasing the notes do not list (other languages, slang, typos) is missed or refused.
+- **The notes encode my own assumptions** about what fits a situation: workout → intense pop, sad → acoustic folk, party → EDM. Someone who works out to classical or wants upbeat music when sad gets results that ignore that unless they say so explicitly.
+- **The catalog is tiny and skewed.** Many genres have one song, and genres like k-pop, reggaeton or flamenco are missing entirely. Fans of those genres always get a warning and weaker matches, so the system serves some listeners much better than others.
+- **Exact genre labels:** "indie pop" is not "pop", so the Project 3 filter-bubble effect (genre dominates the score) is still there.
+- **Confidence measures match quality, not satisfaction.** "some hip-hop please" gets 0.40 (*low*) even though the top song is exactly hip hop, because mood and energy were not given.
 
-- It works well when the user's taste matches a well-covered genre. *Chill Lofi* returned three lofi tracks and then other calm, acoustic songs (ambient, jazz). That felt right.
-- The energy-closeness rule works as intended. It rewards songs *near* the target instead of always favoring the loudest or quietest songs, so the "filler" picks after the genre matches still have the right energy.
-- Every score comes with readable reasons, so it's easy to see *why* a song was picked.
+## 6. Misuse and How It Is Prevented
 
----
+- **Using it as an emotional or mental-health tool:** a request like "I'm sad" is only mapped to a music style; the system does not give advice or claim to understand feelings. The model card states this is not an intended use. A real product would need to detect distress and point to real support instead of only playing sad songs.
+- **Hallucinated or promoted content in LLM mode:** Gemini cannot add songs, because the output guardrail rejects any answer that mentions songs outside the recommended list, and the system falls back to the verified template.
+- **Prompt injection or junk input:** requests over 300 characters are refused, and the LLM never decides which songs are chosen, so a malicious request can at most change the wording of an explanation that is then validated.
+- **Silent failures:** every step is logged to `logs/vibefinder.log`, and API errors fall back to the template with a visible warning.
 
-## 6. Limitations and Bias
+## 7. Evaluation and What Surprised Me
 
-The biggest weakness I found is that **genre is worth too much compared with how a song actually feels.** For the "high energy + sad" folk user, *Paper Boats* ranked #1 with 3.40 points even though its energy (0.30) is the opposite of what they asked for, because the genre and mood labels alone gave it 3 points. Every high-energy song was stuck below 1.0 point. Genre matching is also exact text, so *Rooftop Lights* ("indie pop") gets no genre credit from a "pop" fan, and a "k-pop" fan never gets any genre points at all. Since most genres have only one song in the catalog, a user with a niche genre gets one strong match and then four songs chosen only by energy. That's a small "filter bubble" built from category labels instead of actual sound.
+- **Automated tests:** 17/17 pass, covering retrieval, profile priority, refusals, warnings, confidence bounds and LLM validation (with a fake LLM).
+- **Evaluation harness:** 13/13 requests pass with retrieval (average confidence 0.84) vs 10/13 without retrieval (0.32). The first run was 12/13 because of the missing "asleep" keyword.
+- **Surprise 1:** without retrieval, "k-pop for a party" scored every song 0.00 and still "passed", because Sunrise City (pop) happened to be first in the CSV. A passing test can hide a meaningless result; the confidence score was what exposed it.
+- **Surprise 2:** a few plain-text notes changed the system more than any change to the scoring weights in Project 3. Activity requests ("road trip", "so angry") went from refused to correct answers just by giving the system something to retrieve.
 
----
+## 8. Collaboration with AI
 
-## 7. Evaluation
+I used an AI assistant to plan the architecture, draft code and tests, and help with the documentation. I checked the implementation by running the CLI, the tests and the evaluation script.
 
-I tested six profiles, three normal and three adversarial, and looked at whether the top 5 "felt" right.
+- **Suggestion I accepted:** keep the LLM out of the decision. The AI suggested that songs be chosen only by the existing deterministic scorer, and that Gemini only receives the retrieved notes plus the chosen songs and writes the explanation, with a validator that rejects any answer mentioning other songs. I accepted it because it keeps results reproducible, makes hallucinated songs easy to detect, and lets the whole project run and be graded without an API key. I verified it with `test_llm_answer_with_unrecommended_song_is_rejected`.
+- **Suggestion I did not accept as written:** the first version of the knowledge notes put "working out" in the workout note and "working" in the studying note. With word-level matching, "working out at the gym" would also hit the study note. I removed the overlapping keywords instead of adding more complex phrase matching, which would have been over-engineered for 8 notes. I also extended the sleep note with "asleep" after the evaluation showed a refusal, rather than lowering the refusal threshold, because a looser threshold would also let non-music questions through.
 
-### Core profiles
+## 9. Ideas for Improvement
 
-```
-========================================================================
-Profile: High-Energy Pop
-Prefs:   genre=pop, mood=happy, energy=0.8
-------------------------------------------------------------------------
-1. Sunrise City by Neon Echo [pop/happy]  Score: 3.98
-     - genre match (+2.00)
-     - mood match (+1.00)
-     - energy 0.82 vs target 0.80 (+0.98)
-2. Gym Hero by Max Pulse [pop/intense]  Score: 2.87
-     - genre match (+2.00)
-     - energy 0.93 vs target 0.80 (+0.87)
-3. Rooftop Lights by Indigo Parade [indie pop/happy]  Score: 1.96
-     - mood match (+1.00)
-     - energy 0.76 vs target 0.80 (+0.96)
-4. Concrete Crown by Kilo Verse [hip hop/confident]  Score: 0.98
-     - energy 0.78 vs target 0.80 (+0.98)
-5. Night Drive Loop by Neon Echo [synthwave/moody]  Score: 0.95
-     - energy 0.75 vs target 0.80 (+0.95)
-```
-
-```
-========================================================================
-Profile: Chill Lofi
-Prefs:   genre=lofi, mood=chill, energy=0.35, likes_acoustic=True
-------------------------------------------------------------------------
-1. Library Rain by Paper Lanterns [lofi/chill]  Score: 4.43
-     - genre match (+2.00)
-     - mood match (+1.00)
-     - energy 0.35 vs target 0.35 (+1.00)
-     - acousticness 0.86 (+0.43)
-2. Midnight Coding by LoRoom [lofi/chill]  Score: 4.29
-     - genre match (+2.00)
-     - mood match (+1.00)
-     - energy 0.42 vs target 0.35 (+0.93)
-     - acousticness 0.71 (+0.35)
-3. Focus Flow by LoRoom [lofi/focused]  Score: 3.34
-     - genre match (+2.00)
-     - energy 0.40 vs target 0.35 (+0.95)
-     - acousticness 0.78 (+0.39)
-4. Spacewalk Thoughts by Orbit Bloom [ambient/chill]  Score: 2.39
-     - mood match (+1.00)
-     - energy 0.28 vs target 0.35 (+0.93)
-     - acousticness 0.92 (+0.46)
-5. Coffee Shop Stories by Slow Stereo [jazz/relaxed]  Score: 1.43
-     - energy 0.37 vs target 0.35 (+0.98)
-     - acousticness 0.89 (+0.45)
-```
-
-```
-========================================================================
-Profile: Deep Intense Rock
-Prefs:   genre=rock, mood=intense, energy=0.9
-------------------------------------------------------------------------
-1. Storm Runner by Voltline [rock/intense]  Score: 3.99
-     - genre match (+2.00)
-     - mood match (+1.00)
-     - energy 0.91 vs target 0.90 (+0.99)
-2. Gym Hero by Max Pulse [pop/intense]  Score: 1.97
-     - mood match (+1.00)
-     - energy 0.93 vs target 0.90 (+0.97)
-3. Laser Bloom by Pulse Theory [edm/euphoric]  Score: 0.95
-     - energy 0.95 vs target 0.90 (+0.95)
-4. Iron Tempest by Graveforge [metal/angry]  Score: 0.93
-     - energy 0.97 vs target 0.90 (+0.93)
-5. Sunrise City by Neon Echo [pop/happy]  Score: 0.92
-     - energy 0.82 vs target 0.90 (+0.92)
-```
-
-### Adversarial / edge-case profiles
-
-```
-========================================================================
-Profile: Conflicted (high energy + sad)
-Prefs:   genre=folk, mood=sad, energy=0.9
-------------------------------------------------------------------------
-1. Paper Boats by Hollow Pines [folk/sad]  Score: 3.40
-     - genre match (+2.00)
-     - mood match (+1.00)
-     - energy 0.30 vs target 0.90 (+0.40)
-2. Storm Runner by Voltline [rock/intense]  Score: 0.99
-     - energy 0.91 vs target 0.90 (+0.99)
-3. Gym Hero by Max Pulse [pop/intense]  Score: 0.97
-     - energy 0.93 vs target 0.90 (+0.97)
-4. Laser Bloom by Pulse Theory [edm/euphoric]  Score: 0.95
-     - energy 0.95 vs target 0.90 (+0.95)
-5. Iron Tempest by Graveforge [metal/angry]  Score: 0.93
-     - energy 0.97 vs target 0.90 (+0.93)
-```
-
-```
-========================================================================
-Profile: Unknown Genre (k-pop)
-Prefs:   genre=k-pop, mood=happy, energy=0.7
-------------------------------------------------------------------------
-1. Rooftop Lights by Indigo Parade [indie pop/happy]  Score: 1.94
-     - mood match (+1.00)
-     - energy 0.76 vs target 0.70 (+0.94)
-2. Sunrise City by Neon Echo [pop/happy]  Score: 1.88
-     - mood match (+1.00)
-     - energy 0.82 vs target 0.70 (+0.88)
-3. Night Drive Loop by Neon Echo [synthwave/moody]  Score: 0.95
-     - energy 0.75 vs target 0.70 (+0.95)
-4. Concrete Crown by Kilo Verse [hip hop/confident]  Score: 0.92
-     - energy 0.78 vs target 0.70 (+0.92)
-5. Dusty Porch Swing by Willow Creek Band [country/nostalgic]  Score: 0.85
-     - energy 0.55 vs target 0.70 (+0.85)
-```
-
-```
-========================================================================
-Profile: Energy Only (no genre/mood)
-Prefs:   energy=0.5
-------------------------------------------------------------------------
-1. Island Time by Sunny Roots [reggae/relaxed]  Score: 1.00
-     - energy 0.50 vs target 0.50 (+1.00)
-2. Velvet Hours by Amara Lane [r&b/romantic]  Score: 0.98
-     - energy 0.48 vs target 0.50 (+0.98)
-3. Dusty Porch Swing by Willow Creek Band [country/nostalgic]  Score: 0.95
-     - energy 0.55 vs target 0.50 (+0.95)
-4. Midnight Coding by LoRoom [lofi/chill]  Score: 0.92
-     - energy 0.42 vs target 0.50 (+0.92)
-5. Focus Flow by LoRoom [lofi/focused]  Score: 0.90
-     - energy 0.40 vs target 0.50 (+0.90)
-```
-
-### Comparing profiles
-
-- **High-Energy Pop vs Chill Lofi:** Pop gets bright, high-energy tracks (0.75–0.93). Lofi gets slow, acoustic tracks (0.28–0.42). This makes sense because the energy targets are far apart, and the acoustic bonus pushes jazz and ambient into the lofi list.
-- **High-Energy Pop vs Deep Intense Rock:** Both lists include *Gym Hero*. Pop picks it for the genre and rock picks it for the "intense" mood, so one song can fit two different users for different reasons. Rock has only one rock song, so spots 3–5 are just "anything loud" (edm, metal, pop).
-- **Chill Lofi vs Deep Intense Rock:** The two lists share no songs. The system clearly separates "chill lofi" from "intense rock."
-- **Deep Intense Rock vs Conflicted (sad + 0.9 energy):** Spots 2–5 are almost the same loud songs. The conflicted user's #1 is a quiet sad folk song, chosen only because its labels match and not because it sounds right.
-- **High-Energy Pop vs Unknown Genre (k-pop):** Without any genre credit, the k-pop user's list is decided by mood and energy. *Rooftop Lights* even slightly beats *Sunrise City*. The results are reasonable, but only by luck.
-- **Unknown Genre vs Energy Only:** The energy-only user gets mid-energy songs (reggae, r&b, country) that all score around 1.0. The ranking is close to random, which shows the system needs more than one preference to say anything useful.
-
-**Why does *Gym Hero* keep showing up for people who just want "Happy Pop"?** Because it's labeled "pop." That label alone is worth 2 points, which is more than a perfect mood match and a perfect energy match combined would earn a non-pop song. The system doesn't know that *Gym Hero* is an intense workout track and not a happy one.
-
-### Experiment: weight shift (genre ×0.5, energy ×2)
-
-```
-========================================================================
-Profile: High-Energy Pop
-Prefs:   genre=pop, mood=happy, energy=0.8
-Weights: {'genre': 1.0, 'energy': 2.0}
-------------------------------------------------------------------------
-1. Sunrise City by Neon Echo [pop/happy]  Score: 3.96
-     - genre match (+1.00)
-     - mood match (+1.00)
-     - energy 0.82 vs target 0.80 (+1.96)
-2. Rooftop Lights by Indigo Parade [indie pop/happy]  Score: 2.92
-     - mood match (+1.00)
-     - energy 0.76 vs target 0.80 (+1.92)
-3. Gym Hero by Max Pulse [pop/intense]  Score: 2.74
-     - genre match (+1.00)
-     - energy 0.93 vs target 0.80 (+1.74)
-4. Concrete Crown by Kilo Verse [hip hop/confident]  Score: 1.96
-     - energy 0.78 vs target 0.80 (+1.96)
-5. Night Drive Loop by Neon Echo [synthwave/moody]  Score: 1.90
-     - energy 0.75 vs target 0.80 (+1.90)
-```
-
-```
-========================================================================
-Profile: Conflicted (high energy + sad)
-Prefs:   genre=folk, mood=sad, energy=0.9
-Weights: {'genre': 1.0, 'energy': 2.0}
-------------------------------------------------------------------------
-1. Paper Boats by Hollow Pines [folk/sad]  Score: 2.80
-     - genre match (+1.00)
-     - mood match (+1.00)
-     - energy 0.30 vs target 0.90 (+0.80)
-2. Storm Runner by Voltline [rock/intense]  Score: 1.98
-     - energy 0.91 vs target 0.90 (+1.98)
-3. Gym Hero by Max Pulse [pop/intense]  Score: 1.94
-     - energy 0.93 vs target 0.90 (+1.94)
-4. Laser Bloom by Pulse Theory [edm/euphoric]  Score: 1.90
-     - energy 0.95 vs target 0.90 (+1.90)
-5. Iron Tempest by Graveforge [metal/angry]  Score: 1.86
-     - energy 0.97 vs target 0.90 (+1.86)
-```
-
-What I found: for the pop user, *Rooftop Lights* moved ahead of *Gym Hero*. That's **more accurate**, because a happy song beats an intense one for a happy-pop fan. For the conflicted user, the order stayed the same but the gaps got smaller, so the result was **different, not fixed**. The labels still win.
-
-**Surprise:** even with simple addition, the lists "felt" like real recommendations most of the time. The odd results only showed up when I designed profiles to break the system.
-
----
-
-## 8. Future Work
-
-1. **Partial genre credit.** Treat related genres (pop / indie pop / k-pop, rock / metal) as close matches instead of all-or-nothing.
-2. **Diversity penalty.** Lower the score of a song whose artist or genre is already in the top results so the list isn't one-note.
-3. **More features and data.** Use valence and tempo in the score, add more songs per genre, and let users list several genres or moods with different weights.
-
----
-
-## 9. Personal Reflection
-
-**Biggest learning moment:** seeing the "high energy + sad folk" profile get a slow, quiet song (energy 0.30) at #1 when the user asked for energy 0.9. The code was doing exactly what it was designed to do, and it was still the wrong answer for that user. Weights are design decisions with consequences, not just numbers.
-
-**How AI helped and when I double-checked it:** I used my AI coding assistant to compare collaborative and content-based filtering, to decide which CSV columns to use, to propose point weights and edge-case profiles, and to implement and format the code. I did not trust the output just because it ran: I read the "reasons" printed for every recommendation to check that the math matched my recipe, I made sure the energy rule rewards being close to the target instead of just higher energy, and I ran the tests after each change. I also found that the starter `main.py` used `from recommender import ...`, which fails with `python -m src.main`, so the import had to be fixed before anything worked.
-
-**What surprised me:** how much a simple weighted score and a sort already feel like a real recommendation. Because the system shows its reasons, it looks trustworthy, even when those reasons are only labels like "pop" that don't say anything about how the song actually sounds.
-
-**What I would try next:** a diversity penalty so the top 5 are not all from the same genre or artist, partial genre matching ("indie pop" close to "pop"), and a small collaborative-filtering version with a few fake users to compare its suggestions with this content-based one.
+1. Replace keyword retrieval with embeddings so synonyms and other phrasings ("fall asleep", "doze off") match without hand-written keywords.
+2. Let users set several genres or moods and add partial genre matching ("indie pop" close to "pop").
+3. Collect real feedback (likes/skips) to evaluate whether recommendations actually satisfy users, not just whether they match the request.

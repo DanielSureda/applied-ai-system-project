@@ -1,43 +1,21 @@
 # AI Interactions Log
 
-> **Stretch features only.** Only fill in the sections that apply to stretch features you attempted. If you did not attempt a stretch feature, leave its section blank or delete it. This file is not required for the core project.
+## Stretch features attempted
 
----
+| Stretch feature | Evidence |
+|-----------------|----------|
+| **RAG Enhancement** (custom knowledge documents) | The retriever searches 8 custom knowledge notes (`data/knowledge/*.md`); the separate 18-song catalog (`data/songs.csv`) is then ranked using the existing recommender. Before/after comparison: README "Testing Summary" and `assets/evaluation_results.txt` (13/13 with RAG vs 10/13 without; average confidence 0.84 vs 0.32). |
+| **Test Harness / Evaluation Script** | `python -m src.evaluate` runs 13 predefined requests twice (with and without retrieval) and prints PASS/FAIL, confidence per request and a summary. Output saved in `assets/evaluation_results.txt`. |
 
-## Agentic Workflow (SF8)
+## How AI was used while building the project
 
-> Document your experience using an AI agent (e.g., Cursor Agent, Claude, Copilot) to make multi-step changes autonomously.
+**Tasks given to an AI assistant**
+- Turn the Project 3 recommender into a natural-language assistant with retrieval, without replacing the existing scoring rule.
+- Write the knowledge notes, the evaluation cases and the pytest tests (including a fake LLM so the tests run offline).
+- Draft the Mermaid architecture diagram.
 
-**What task did you give the agent?**
-
-<!-- Describe the goal you asked the agent to accomplish -->
-
-**Prompts used:**
-
-<!-- Paste the key prompts you gave the agent -->
-
-**What did the agent generate or change?**
-
-<!-- List the files edited, code generated, or commands run -->
-
-**What did you verify or fix manually?**
-
-<!-- Describe anything the agent got wrong or that required human review -->
-
----
-
-## Design Pattern (SF10)
-
-> Document how AI helped you choose or implement a design pattern.
-
-**Which design pattern did you use?**
-
-<!-- e.g., Strategy, Factory, Observer, etc. -->
-
-**How did AI help you brainstorm or implement it?**
-
-<!-- Describe the conversation or suggestions that led to your decision -->
-
-**How does the pattern appear in your final code?**
-
-<!-- Point to the relevant class or method -->
+**What I verified or fixed manually**
+- Ran `python -m src.main` on each sample request and read the "from request / from knowledge note" lines to check that retrieval was actually changing the profile.
+- Ran `python -m src.evaluate`. The first run failed on "help me fall asleep tonight" (refused), because the sleep note did not list "asleep". Added `asleep` and `nap` and re-ran: 13/13.
+- Checked the keyword lists for overlaps between notes: "working out" (workout) and "working" (studying) would have sent workout requests to the study note, so those keywords were removed.
+- Confirmed that `--llm` without an API key prints a warning and still answers in offline mode.

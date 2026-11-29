@@ -1,0 +1,74 @@
+﻿flowchart TD
+    U[/"User request<br/>e.g. chill music to study"/]
+
+    subgraph PIPE["VibeFinder 2.0 pipeline (src/assistant.py) - every step is written to logs/vibefinder.log"]
+        direction TB
+        G1{"Input guardrail<br/>empty or over 300 chars?"}
+        R1["Refuse with a<br/>helpful message"]
+
+        subgraph RAG["1. Retrieve + understand (RAG)"]
+            direction TB
+            KB[("Knowledge notes<br/>data/knowledge/*.md<br/>study, workout, sleep...")]
+            RET["Retriever<br/>keyword index over notes"]
+            PB["Profile builder<br/>explicit words in request win,<br/>top note fills the gaps"]
+            KB --> RET --> PB
+        end
+
+        G2{"Any music signal?"}
+        R2["Refuse:<br/>ask to rephrase"]
+
+        subgraph RANK["2. Rank (Project 3 scorer)"]
+            direction TB
+            CAT[("songs.csv<br/>18-song catalog")]
+            REC["Recommender<br/>score_song + ranking"]
+            CONF["Confidence scorer<br/>0.4 coverage + 0.6 top match"]
+            CAT --> REC --> CONF
+        end
+
+        subgraph EXPL["3. Explain"]
+            direction TB
+            EXP{"--llm flag<br/>and API key?"}
+            LLM["Gemini explainer<br/>prompt has ONLY notes<br/>+ chosen songs"]
+            G3{"Output guardrail<br/>only recommended songs?<br/>mentions top pick?"}
+            TPL["Template explainer<br/>songs + reasons + note"]
+            EXP -- yes --> LLM --> G3
+            EXP -- no --> TPL
+            G3 -- "no / API error" --> TPL
+        end
+
+        G1 -- yes --> R1
+        G1 -- no --> RET
+        PB --> G2
+        G2 -- no --> R2
+        G2 -- yes --> REC
+        CONF --> EXP
+    end
+
+    OUT[/"Answer + confidence + warnings"/]
+    U --> G1
+    G3 -- yes --> OUT
+    TPL --> OUT
+
+    subgraph QA["Quality checks"]
+        direction LR
+        TEST["Automated checks<br/>pytest: 17 tests (fake LLM)<br/>src/evaluate.py: 13 cases,<br/>RAG vs no-RAG baseline"]
+        LOG[("logs/vibefinder.log<br/>request, notes, profile,<br/>songs, confidence, refusals")]
+    end
+
+    classDef refuse fill:#fde2e2,stroke:#c0392b,color:#5a1a14
+    classDef guard fill:#fff4d6,stroke:#d4a017,color:#4a3800
+    classDef data fill:#e3f2fd,stroke:#1e88e5,color:#0d2c4a
+    classDef ai fill:#ede7f6,stroke:#7e57c2,color:#2a1a4a
+    classDef io fill:#e8f5e9,stroke:#43a047,color:#143d17
+    classDef qa fill:#f2f2f2,stroke:#777,color:#222
+    class R1,R2 refuse
+    class G1,G2,G3 guard
+    class KB,CAT,LOG data
+    class RET,PB,LLM ai
+    class U,OUT io
+    class TEST qa
+    style PIPE fill:#fafafa,stroke:#999
+    style QA fill:#fafafa,stroke:#999
+    style RAG fill:#f6f3fc,stroke:#b39ddb
+    style RANK fill:#f3f8fd,stroke:#90caf9
+    style EXPL fill:#fffbf0,stroke:#e6c66a
