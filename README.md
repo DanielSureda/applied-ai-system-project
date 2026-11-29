@@ -240,6 +240,8 @@ I build AI features around clear data boundaries, explainable decisions and chec
 
 GitHub: [VibeFinder 2.0](https://github.com/DanielSureda/applied-ai-system-project)
 
+Presentation: [6-minute presentation with demo and speaker notes](docs/presentation.md)
+
 ## Repository Structure
 
 ```
