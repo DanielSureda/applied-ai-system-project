@@ -1,15 +1,6 @@
-# Byte compiled
 __pycache__/
-*.py[cod]
-*.pyo
-
-# Virtual environments
-.venv/
-env/
-venv/
-
-# OS files
-.DS_Store
-
-# Pytest cache
+*.pyc
 .pytest_cache/
+.env
+.venv/
+logs/

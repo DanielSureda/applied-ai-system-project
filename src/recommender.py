@@ -1,26 +1,33 @@
-import csv
-from dataclasses import dataclass, asdict
-from typing import List, Dict, Tuple, Optional
+"""Core logic for the Music Recommender Simulation (VibeFinder 1.0)."""
 
-# Algorithm Recipe (default weights).
-#   genre match      -> +2.0
-#   mood match       -> +1.0
-#   energy closeness -> up to +1.0, scaled by 1 - |song energy - target energy|
-#   acoustic bonus   -> up to +0.5 (only if the user likes acoustic music), scaled by acousticness
-DEFAULT_WEIGHTS: Dict[str, float] = {
-    "genre": 2.0,
-    "mood": 1.0,
-    "energy": 1.0,
-    "acoustic": 0.5,
+import csv
+from dataclasses import asdict, dataclass
+from typing import Dict, List, Optional, Tuple
+
+# Algorithm Recipe: how many points each signal is worth.
+WEIGHTS = {
+    "genre": 2.0,     # exact genre match
+    "mood": 1.0,      # exact mood match
+    "energy": 1.5,    # max points for a perfect energy match (scaled by closeness)
+    "acoustic": 0.5,  # max points for matching the user's acoustic preference
 }
 
-INT_FIELDS = {"id"}
-FLOAT_FIELDS = {"energy", "tempo_bpm", "valence", "danceability", "acousticness"}
+NUMERIC_FIELDS = {
+    "id": int,
+    "energy": float,
+    "tempo_bpm": float,
+    "valence": float,
+    "danceability": float,
+    "acousticness": float,
+}
 
 
 @dataclass
 class Song:
-    """A song and its attributes (one row of songs.csv)."""
+    """
+    Represents a song and its attributes.
+    Required by tests/test_recommender.py
+    """
     id: int
     title: str
     artist: str
@@ -35,14 +42,17 @@ class Song:
 
 @dataclass
 class UserProfile:
-    """A user's taste preferences."""
+    """
+    Represents a user's taste preferences.
+    Required by tests/test_recommender.py
+    """
     favorite_genre: str
     favorite_mood: str
     target_energy: float
     likes_acoustic: bool
 
     def to_prefs(self) -> Dict:
-        """Convert this profile into the dict format used by score_song."""
+        """Convert the profile into the user_prefs dict used by score_song."""
         return {
             "genre": self.favorite_genre,
             "mood": self.favorite_mood,
@@ -52,78 +62,83 @@ class UserProfile:
 
 
 class Recommender:
-    """OOP wrapper around the functional score_song / recommend_songs logic."""
+    """
+    OOP implementation of the recommendation logic.
+    Required by tests/test_recommender.py
+    """
 
-    def __init__(self, songs: List[Song], weights: Optional[Dict[str, float]] = None):
-        """Store the catalog and the scoring weights to use."""
+    def __init__(self, songs: List[Song]):
         self.songs = songs
-        self.weights = weights
 
     def recommend(self, user: UserProfile, k: int = 5) -> List[Song]:
-        """Return the top k Song objects for this user, highest score first."""
+        """Return the top k Song objects for this user, best first."""
         ranked = sorted(
             self.songs,
-            key=lambda s: score_song(user.to_prefs(), asdict(s), self.weights)[0],
+            key=lambda song: score_song(user.to_prefs(), asdict(song))[0],
             reverse=True,
         )
         return ranked[:k]
 
     def explain_recommendation(self, user: UserProfile, song: Song) -> str:
-        """Return a human-readable explanation of a song's score for this user."""
-        score, reasons = score_song(user.to_prefs(), asdict(song), self.weights)
+        """Return a human readable explanation of a song's score for this user."""
+        score, reasons = score_song(user.to_prefs(), asdict(song))
         return f"Score {score:.2f}: " + "; ".join(reasons)
 
 
 def load_songs(csv_path: str) -> List[Dict]:
-    """Read songs.csv into a list of dicts, converting numeric columns to int/float."""
-    songs: List[Dict] = []
+    """Read the songs CSV into a list of dicts, converting numeric columns to numbers."""
+    songs = []
     with open(csv_path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            for key in INT_FIELDS:
-                row[key] = int(row[key])
-            for key in FLOAT_FIELDS:
-                row[key] = float(row[key])
+            for field, convert in NUMERIC_FIELDS.items():
+                row[field] = convert(row[field])
             songs.append(row)
     return songs
 
 
-def score_song(
-    user_prefs: Dict, song: Dict, weights: Optional[Dict[str, float]] = None
-) -> Tuple[float, List[str]]:
-    """Score one song against user preferences; return (score, list of reasons)."""
-    w = {**DEFAULT_WEIGHTS, **(weights or {})}
+def score_song(user_prefs: Dict, song: Dict, weights: Optional[Dict] = None) -> Tuple[float, List[str]]:
+    """Score one song against the user's preferences; returns (score, list of reasons)."""
+    w = weights or WEIGHTS
     score = 0.0
     reasons: List[str] = []
 
-    if "genre" in user_prefs and song["genre"].lower() == str(user_prefs["genre"]).lower():
+    # 1. Genre: all-or-nothing match (case-insensitive).
+    if song["genre"].lower() == str(user_prefs.get("genre", "")).lower():
         score += w["genre"]
-        reasons.append(f"genre match (+{w['genre']:.2f})")
+        reasons.append(f"genre match: {song['genre']} (+{w['genre']:.2f})")
 
-    if "mood" in user_prefs and song["mood"].lower() == str(user_prefs["mood"]).lower():
+    # 2. Mood: all-or-nothing match.
+    if song["mood"].lower() == str(user_prefs.get("mood", "")).lower():
         score += w["mood"]
-        reasons.append(f"mood match (+{w['mood']:.2f})")
+        reasons.append(f"mood match: {song['mood']} (+{w['mood']:.2f})")
 
+    # 3. Energy: closer to the target = more points (not "higher is better").
     if "energy" in user_prefs:
-        gap = abs(song["energy"] - float(user_prefs["energy"]))
-        points = w["energy"] * (1.0 - gap)
+        closeness = 1 - abs(song["energy"] - user_prefs["energy"])
+        points = w["energy"] * closeness
         score += points
-        reasons.append(f"energy {song['energy']:.2f} vs target {float(user_prefs['energy']):.2f} (+{points:.2f})")
+        reasons.append(
+            f"energy {song['energy']:.2f} vs target {user_prefs['energy']:.2f} (+{points:.2f})"
+        )
 
-    if user_prefs.get("likes_acoustic"):
-        points = w["acoustic"] * song["acousticness"]
+    # 4. Acousticness (optional preference).
+    if "likes_acoustic" in user_prefs:
+        match = song["acousticness"] if user_prefs["likes_acoustic"] else 1 - song["acousticness"]
+        points = w["acoustic"] * match
         score += points
-        reasons.append(f"acousticness {song['acousticness']:.2f} (+{points:.2f})")
+        label = "acoustic" if user_prefs["likes_acoustic"] else "non-acoustic"
+        reasons.append(f"{label} preference (+{points:.2f})")
 
-    return score, reasons
+    return round(score, 2), reasons
 
 
 def recommend_songs(
-    user_prefs: Dict, songs: List[Dict], k: int = 5, weights: Optional[Dict[str, float]] = None
+    user_prefs: Dict, songs: List[Dict], k: int = 5, weights: Optional[Dict] = None
 ) -> List[Tuple[Dict, float, str]]:
-    """Score every song, sort highest-first, and return the top k as (song, score, explanation)."""
+    """Score every song, sort from highest to lowest score and return the top k."""
     scored = []
     for song in songs:
         score, reasons = score_song(user_prefs, song, weights)
         scored.append((song, score, "; ".join(reasons)))
-    # sorted() returns a new list and leaves the caller's `songs` list untouched.
+    # sorted() returns a new list and leaves `songs` untouched (unlike list.sort()).
     return sorted(scored, key=lambda item: item[1], reverse=True)[:k]

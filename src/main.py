@@ -1,67 +1,82 @@
 """
-Command line runner for the Music Recommender Simulation.
+VibeFinder 2.0 command line interface.
 
-Run from the project root with:
-    python -m src.main
-    python -m src.main --experiment   # also run the weight-shift experiment
+Examples (run from the project root):
+    python -m src.main "chill music to study for my exams"
+    python -m src.main --llm "something upbeat for the gym"
+    python -m src.main            # interactive mode
 """
 
-import sys
+import argparse
+import logging
+import os
 
-try:
-    from src.recommender import load_songs, recommend_songs
-except ImportError:  # allows `python src/main.py` too
-    from recommender import load_songs, recommend_songs
+from src.assistant import VibeFinderAssistant
 
-
-PROFILES = {
-    # Core profiles
-    "High-Energy Pop": {"genre": "pop", "mood": "happy", "energy": 0.8},
-    "Chill Lofi": {"genre": "lofi", "mood": "chill", "energy": 0.35, "likes_acoustic": True},
-    "Deep Intense Rock": {"genre": "rock", "mood": "intense", "energy": 0.9},
-    # Adversarial / edge-case profiles
-    "Conflicted (high energy + sad)": {"genre": "folk", "mood": "sad", "energy": 0.9},
-    "Unknown Genre (k-pop)": {"genre": "k-pop", "mood": "happy", "energy": 0.7},
-    "Energy Only (no genre/mood)": {"energy": 0.5},
-}
-
-# Experiment: double the importance of energy, halve the importance of genre.
-WEIGHT_SHIFT = {"genre": 1.0, "energy": 2.0}
+LOG_PATH = os.path.join("logs", "vibefinder.log")
 
 
-def format_profile(prefs: dict) -> str:
-    """Return a compact one-line description of a user profile."""
-    return ", ".join(f"{k}={v}" for k, v in prefs.items())
+def setup_logging() -> None:
+    """Write a detailed log of every step to logs/vibefinder.log."""
+    os.makedirs("logs", exist_ok=True)
+    logging.basicConfig(
+        filename=LOG_PATH,
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
 
 
-def print_recommendations(name: str, prefs: dict, songs: list, k: int = 5, weights=None) -> None:
-    """Print a readable ranked list of recommendations for one profile."""
+def print_result(result) -> None:
     print("=" * 72)
-    print(f"Profile: {name}")
-    print(f"Prefs:   {format_profile(prefs)}")
-    if weights:
-        print(f"Weights: {weights}")
-    print("-" * 72)
-    for rank, (song, score, explanation) in enumerate(recommend_songs(prefs, songs, k, weights), start=1):
-        print(f"{rank}. {song['title']} by {song['artist']} [{song['genre']}/{song['mood']}]  Score: {score:.2f}")
-        for reason in explanation.split("; "):
-            print(f"     - {reason}")
+    if result.refused:
+        print(f'Request: "{result.request}"')
+        print(f"[GUARDRAIL] {result.message}")
+        return
+    print(result.message)
     print()
+    print(f"Confidence: {result.confidence:.2f} ({result.confidence_label})"
+          + ("  |  explanation written by Gemini (validated)" if result.used_llm else ""))
+    for warning in result.warnings:
+        print(f"[WARNING] {warning}")
+
+
+def make_llm_client():
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+    from src.llm import GeminiExplainer
+    try:
+        return GeminiExplainer()
+    except RuntimeError as exc:
+        print(f"[WARNING] {exc} Continuing in offline mode.")
+        return None
 
 
 def main() -> None:
-    songs = load_songs("data/songs.csv")
-    print(f"Loaded songs: {len(songs)}\n")
+    parser = argparse.ArgumentParser(description="VibeFinder 2.0: describe a vibe, get grounded song picks.")
+    parser.add_argument("request", nargs="*", help="what you want to listen to")
+    parser.add_argument("--llm", action="store_true", help="use Gemini to write the explanation")
+    parser.add_argument("-k", type=int, default=3, help="number of songs (default 3)")
+    args = parser.parse_args()
 
-    for name, prefs in PROFILES.items():
-        print_recommendations(name, prefs, songs)
+    setup_logging()
+    assistant = VibeFinderAssistant(llm_client=make_llm_client() if args.llm else None)
 
-    if "--experiment" in sys.argv:
-        print("#" * 72)
-        print("EXPERIMENT: weight shift (genre 2.0 -> 1.0, energy 1.0 -> 2.0)")
-        print("#" * 72 + "\n")
-        for name in ("High-Energy Pop", "Conflicted (high energy + sad)"):
-            print_recommendations(name, PROFILES[name], songs, weights=WEIGHT_SHIFT)
+    if args.request:
+        print_result(assistant.run(" ".join(args.request), k=args.k))
+        return
+
+    print("VibeFinder 2.0 - describe what you want to hear (empty line to quit).")
+    while True:
+        try:
+            request = input("\nYou: ").strip()
+        except EOFError:
+            break
+        if not request:
+            break
+        print_result(assistant.run(request, k=args.k))
 
 
 if __name__ == "__main__":

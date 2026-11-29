@@ -9,11 +9,11 @@ id,title,artist,genre,mood,energy,tempo_bpm,valence,danceability,acousticness
 8,Night Drive Loop,Neon Echo,synthwave,moody,0.75,110,0.49,0.73,0.22
 9,Focus Flow,LoRoom,lofi,focused,0.40,80,0.59,0.60,0.78
 10,Rooftop Lights,Indigo Parade,indie pop,happy,0.76,124,0.81,0.82,0.35
-11,Concrete Crown,Kilo Verse,hip hop,confident,0.78,94,0.62,0.86,0.12
-12,Moonlit Sonata Redux,Clara Vey,classical,peaceful,0.22,66,0.45,0.20,0.97
-13,Iron Tempest,Graveforge,metal,angry,0.97,168,0.25,0.48,0.03
-14,Dusty Porch Swing,Willow Creek Band,country,nostalgic,0.55,102,0.70,0.64,0.68
-15,Island Time,Sunny Roots,reggae,relaxed,0.50,84,0.82,0.77,0.40
-16,Laser Bloom,Pulse Theory,edm,euphoric,0.95,128,0.88,0.92,0.04
-17,Velvet Hours,Amara Lane,r&b,romantic,0.48,88,0.66,0.71,0.38
-18,Paper Boats,Hollow Pines,folk,sad,0.30,74,0.22,0.35,0.91
+11,Block Party Anthem,MC Rhythmix,hip hop,energetic,0.86,96,0.74,0.91,0.08
+12,Moonlight Sonata Redux,Clara Keys,classical,peaceful,0.18,66,0.42,0.22,0.97
+13,Iron Collapse,Steel Ravens,metal,aggressive,0.97,170,0.30,0.48,0.03
+14,Dusty Back Roads,Hank Willow,country,nostalgic,0.55,100,0.68,0.60,0.74
+15,Neon Euphoria,Pulse District,edm,euphoric,0.95,128,0.88,0.93,0.04
+16,Velvet Promises,Ivy Monroe,r&b,romantic,0.50,88,0.66,0.72,0.40
+17,Island Time,Coral Sound,reggae,relaxed,0.52,82,0.80,0.79,0.55
+18,Last Train Home,Paper Lanterns,folk,sad,0.30,74,0.22,0.35,0.88
